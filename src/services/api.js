@@ -11,6 +11,8 @@ import {
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 let refreshInProgress;
 
+// Pide un par de tokens nuevo antes de que venza la sesión. Si varias solicitudes necesitan
+// renovarla al mismo tiempo, todas esperan esta misma petición para no duplicar el trámite.
 export function refreshSession() {
   if (refreshInProgress) return refreshInProgress;
 
@@ -53,6 +55,7 @@ export function refreshSession() {
   return refreshInProgress;
 }
 
+// Entrega un token de acceso que todavía sirve o usa el token de renovación para conseguir otro.
 async function getValidSessionToken() {
   const token = getSessionToken();
   const expiresAt = getSessionTokenExpiry();
@@ -70,6 +73,8 @@ async function getValidSessionToken() {
   return token;
 }
 
+// Reúne las llamadas al servidor en un solo lugar: adjunta la credencial, envía los datos y convierte
+// las respuestas y errores a un formato que el resto de la aplicación pueda manejar.
 export async function apiRequest(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json' };
   const token = path === '/auth/refresh' ? getSessionRefreshToken() : await getValidSessionToken();

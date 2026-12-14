@@ -131,6 +131,8 @@ export const GymProvider = ({ children }) => {
   useEffect(() => {
     if (!currentUser || !getSessionRefreshToken()) return undefined;
     let timer;
+    // Programa la renovación con un minuto de anticipación para evitar que una acción del usuario
+    // se interrumpa justo cuando vence el token de acceso.
     const scheduleRefresh = () => {
       const expiresAt = getSessionTokenExpiry();
       if (!expiresAt) return;
@@ -144,6 +146,8 @@ export const GymProvider = ({ children }) => {
   }, [currentUser]);
 
   useEffect(() => {
+    // Si el servidor rechaza la sesión, borra los datos privados de pantalla y devuelve al usuario
+    // al inicio de sesión para que vuelva a identificarse.
     const handleUnauthorized = () => {
       setCurrentUser(null);
       setUsers([]);
@@ -156,7 +160,7 @@ export const GymProvider = ({ children }) => {
     return () => window.removeEventListener('kronofit:unauthorized', handleUnauthorized);
   }, []);
 
-  // Permission Verification
+  // Comprobación de permisos
   const hasPermission = permissionId => {
     if (!currentUser) return false;
     const userRoleDef = roles.find(r => r.id === currentUser.rol);
@@ -166,7 +170,7 @@ export const GymProvider = ({ children }) => {
 
   const can = hasPermission;
 
-  // Roles CRUD
+  // Administración de roles
   const createRole = async roleData => {
     if (!roleData.nombre || !roleData.nombre.trim()) {
       return { success: false, error: 'El nombre del rol es obligatorio.' };
@@ -266,7 +270,9 @@ export const GymProvider = ({ children }) => {
     }
   };
 
-  // Auth & Session
+  // Inicio de sesión y cuenta
+  // Envía las credenciales, conserva los tokens recibidos, consulta el perfil y prepara la vista
+  // y los datos iniciales que corresponden al tipo de usuario.
   const login = async (username, password) => {
     let user;
     try {
@@ -330,6 +336,8 @@ export const GymProvider = ({ children }) => {
     }
   };
 
+  // Cierra la sesión en este navegador: elimina las credenciales guardadas y limpia los datos
+  // personales que estaban cargados en la aplicación.
   const logout = () => {
     clearSession();
     setCurrentUser(null);
@@ -340,7 +348,7 @@ export const GymProvider = ({ children }) => {
     addToast('info', 'Has cerrado sesión exitosamente.');
   };
 
-  // User CRUD
+  // Administración de usuarios
   const toUserRequest = userData => {
     const userRole = roles.find(role => role.id === (userData.rol || 'alumno'));
     if (!userRole?.backendId) {
@@ -497,7 +505,7 @@ export const GymProvider = ({ children }) => {
     }
   };
 
-  // Class CRUD
+  // Administración de clases
   const classRequest = async (classData, existingClass) => {
     const categories = await apiGet('/type-classes');
     let category = categories.find(item => item.name.toLowerCase() === classData.categoria.trim().toLowerCase());
@@ -586,7 +594,7 @@ export const GymProvider = ({ children }) => {
     }
   };
 
-  // Plan CRUD
+  // Administración de planes
   const planRequest = planData => ({
     name: planData.nombre.trim(),
     price: Number(planData.precio),
@@ -636,7 +644,7 @@ export const GymProvider = ({ children }) => {
     }
   };
 
-  // Reservation Actions
+  // Acciones de reserva
   const bookClass = async (claseId, alumnoId) => {
     const targetUserId = alumnoId || currentUser?.id;
     if (!targetUserId) {
@@ -789,7 +797,7 @@ export const GymProvider = ({ children }) => {
     }
   };
 
-  // Subscription Actions
+  // Acciones de suscripción
   const toDateTime = (value, time) => (
     String(value || '').includes('T') ? value : `${value}T${time}`
   );
